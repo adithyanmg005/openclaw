@@ -1,0 +1,74 @@
+from telegram.ext import ApplicationBuilder, MessageHandler, filters
+import google.generativeai as genai
+import smtplib
+from email.mime.text import MIMEText
+
+# 🔴 ADD YOUR TOKENS
+TELEGRAM_TOKEN = "8717730219:AAGNdCa_5z_kD1hCU2Mt6OpSmAGOpqw9m80"
+GEMINI_API_KEY = "AIzaSyAWo-gIY1poYW7X2W-3k_dqL-A-MsaAn74"
+
+# 🔥 Configure AI
+genai.configure(api_key=GEMINI_API_KEY)
+model = genai.GenerativeModel("gemini-2.5-flash-lite")
+
+
+# 🧠 Generate Email using AI
+def generate_email(prompt):
+    response = model.generate_content(
+        f"Write a formal email for this request:\n{prompt}"
+    )
+    return response.text
+
+
+# 📧 Send Email
+def send_email(to_email, subject, body):
+    sender = "adithyanaadhii123@gmail.com"
+    password = "qqjypehntumhogyi"   # Gmail App Password
+
+    msg = MIMEText(body)
+    msg["Subject"] = subject
+    msg["From"] = sender
+    msg["To"] = to_email
+
+    server = smtplib.SMTP("smtp.gmail.com", 587)
+    server.starttls()
+    server.login(sender, password)
+    server.sendmail(sender, to_email, msg.as_string())
+    server.quit()
+
+
+# 🤖 Handle Telegram Messages
+async def handle(update, context):
+    cmd = update.message.text.lower()
+
+    if "send email" in cmd:
+        try:
+            # extract email
+            words = cmd.split()
+            to_email = words[3]
+
+            # extract message after "that"
+            content = cmd.split("that")[-1]
+
+            # generate email using AI
+            email_body = generate_email(content)
+
+            # send email
+            send_email(to_email, "Leave Request", email_body)
+
+            await update.message.reply_text("✅ Email sent successfully")
+
+        except Exception as e:
+            await update.message.reply_text(str(e))
+
+    else:
+        await update.message.reply_text("Send a valid command")
+
+
+# 🚀 Start Bot
+app = ApplicationBuilder().token(TELEGRAM_TOKEN).build()
+app.add_handler(MessageHandler(filters.TEXT, handle))
+
+print("AI Agent Running...")
+app.run_polling()
+
